@@ -120,7 +120,7 @@ def _register_security_headers(app: Flask) -> None:
             "frame-ancestors 'none'; form-action 'self'; base-uri 'self'")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")   # no MIME sniffing
         response.headers.setdefault("X-Frame-Options", "DENY")             # no clickjacking
-        response.headers.setdefault("Referrer-Policy", "no-referrer")      # URLs hold doc ids
+        response.headers.setdefault("Referrer-Policy", "same-origin")      # URLs hold doc ids
         if request.endpoint != "static":
             # Pages may show filenames and document previews: never cache them.
             response.headers.setdefault("Cache-Control", "no-store")
