@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Shared with me{% endblock %}
+
+{% block breadcrumb %}
+<span class="bc-sep">/</span>
+<span class="bc-current">Shared with me</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Shared with me</h1>
+    <p class="page-subtitle">Documents and files shared with you by other users</p>
+  </div>
+</div>
+
+{% set editors = shared|selectattr('acl.role', 'equalto', 'editor')|list %}
+{% set viewers = shared|selectattr('acl.role', 'equalto', 'viewer')|list %}
+
+<div class="filter-pills" id="filterPills">
+  <button class="filter-pill active" type="button" data-filter="all">All ({{ shared|length }})</button>
+  <button class="filter-pill" type="button" data-filter="editor">Editor ({{ editors|length }})</button>
+  <button class="filter-pill" type="button" data-filter="viewer">Viewer ({{ viewers|length }})</button>
+</div>
+
+{% if shared %}
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="sharedTable">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Owner</th>
+            <th scope="col">Your role</th>
+            <th scope="col">Size</th>
+            <th scope="col">Uploaded</th>
+            <th scope="col">Integrity status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in shared %}
+          <tr data-role="{{ item.acl.role }}">
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <a href="{{ url_for('documents.detail', doc_id=item.doc.id) }}">{{ item.filename }}</a>
+              </div>
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ item.doc.owner.username[:2]|upper }}</div>
+                {{ item.doc.owner.username }}
+              </div>
+            </td>
+            <td>
+              <span class="badge badge-role-{{ item.acl.role }}">{{ item.acl.role }}</span>
+              {% if item.acl.expires_at %}<span class="small text-body-secondary">until {{ item.acl.expires_at|datetime }}</span>{% endif %}
+            </td>
+            <td>{{ item.doc.size|filesize }}</td>
+            <td>{{ item.doc.created_at|datetime }}</td>
+            <td>
+              <span class="badge badge-integrity">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Integrity verified
+              </span>
+            </td>
+            <td>
+              <div class="d-flex gap-2" style="flex-wrap:wrap;">
+                <a class="btn btn-primary btn-sm" href="{{ url_for('documents.download', doc_id=item.doc.id) }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download
+                </a>
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('documents.detail', doc_id=item.doc.id) }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  View Details
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<p class="small text-body-secondary mt-3" id="footerCount">Showing {{ shared|length }} of {{ shared|length }} shared {{ 'document' if shared|length == 1 else 'documents' }}</p>
+{% else %}
+<div class="card">
+  <div class="card-body" style="text-align:center;padding:48px 24px;">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--navy-300)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <p class="text-body-secondary" style="margin-top:12px;margin-bottom:0;">Nobody has shared a document with you yet.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  var pills = document.getElementById('filterPills');
+  if (!pills) return;
+  var table = document.getElementById('sharedTable');
+  if (!table) return;
+  var rows = table.querySelectorAll('tbody tr');
+  var total = rows.length;
+  var footer = document.getElementById('footerCount');
+
+  pills.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    var filter = btn.getAttribute('data-filter');
+    pills.querySelectorAll('.filter-pill').forEach(function(p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    var visible = 0;
+    rows.forEach(function(row) {
+      var show = filter === 'all' || row.getAttribute('data-role') === filter;
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    if (footer) {
+      footer.textContent = 'Showing ' + visible + ' of ' + total + ' shared document' + (total === 1 ? '' : 's');
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+storage/
+*.db
+.env
+docs/
+demos/
+tests/
+*.md
+.git/

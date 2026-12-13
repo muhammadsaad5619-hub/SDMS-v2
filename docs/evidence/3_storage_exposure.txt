@@ -1,0 +1,77 @@
+==============================================================================
+ATTACK DEMO #3: Storage exposure (stolen disk and database)
+==============================================================================
+Threat : Attacker copies storage/ and the database file, then reads them offline
+Asset  : Document contents, file names, passwords and keys at rest
+Target : temporary local copy of the app, FAKE seeded data only
+Users  : alice (owner), bob (viewer of 1 document), carol (no access), admin
+
+--- ATTACK: copy everything that is on disk ----------------------------------
+       copied storage/ and app.db into the attacker's folder
+
+[STEP] 1. what is inside storage/ ?
+       0b3aa29b-5292-4207-a9e7-5538642bda4e.bin    194 bytes  starts: 00be28b9ab46b6c2fae56496dd9c2f4109be7b3e2ae5c39f
+       328b3e78-a497-4c65-a2ec-a247fcbe8558.bin    202 bytes  starts: f9f05effbb09f68a5e8c32236614658f44d75329b5fe3bf9
+       cd22757f-776c-4cb2-83d8-67821b4cb743.bin    720 bytes  starts: 7a0dc2b0cd0bba9cad12a8d53d21578ec4a66a8603713f92
+
+[STEP] 2. search every stolen byte for known plaintext
+       not found  document text 'FAKE TEST DATA'
+       not found  document text 'Person A, 100000'
+       not found  PDF header '%PDF-1.4'
+       not found  file name 'salary_sheet_FAKE.txt'
+       not found  file name 'board_report_FAKE.pdf'
+       not found  the password 'Test@12345'
+
+[STEP] 3. table users - what the attacker learns about accounts
+       alice  user  hash=$argon2id$v=19$m=65536,t=3,p=2$1SJFHDWLPfZG+...
+                    wrapped private keys=3373450c2a4741d02eb0a41a0889e138af95858d... (92 bytes)
+       bob    user  hash=$argon2id$v=19$m=65536,t=3,p=2$4kmSDSjmfdjcW...
+                    wrapped private keys=89012113807a6a44bfb8e066f28fdb22221e5f59... (92 bytes)
+       carol  user  hash=$argon2id$v=19$m=65536,t=3,p=2$YR43rUyTR3MmU...
+                    wrapped private keys=aa399aba8e0529f51f0b95295cbd07d8423d687b... (92 bytes)
+       admin  admin hash=$argon2id$v=19$m=65536,t=3,p=2$/ZrCzrOgD3WgO...
+                    wrapped private keys=b541c6ebd092070e94c4af3c820accf8c74567cc... (92 bytes)
+
+[STEP] 4. table documents - metadata
+       id=04f23784.. owner=user#1 size=166 mime=text/plain
+           created=2026-11-16 09:24:25 sha256=1563cf7b3fcbd786.. enc_filename=d72bd1de723b17e56db83ea72011846c..
+       id=a2346972.. owner=user#1 size=174 mime=text/plain
+           created=2026-11-16 09:24:25 sha256=7eb1fc893751ea2c.. enc_filename=f3dff771a93c2363b605d762ec2a0937..
+       id=5730922c.. owner=user#1 size=692 mime=application/pdf
+           created=2026-11-16 09:24:25 sha256=a5a3b057e739f952.. enc_filename=cf3debe2efa0ed79eecd72891130bf94..
+
+[STEP] 5. table wrapped_keys - the document keys
+       doc=04f23784.. user#1 wrapped_dek=81215f0c0ccfd5d3c0f10526d6ba5bab90fd4f45e3cde6fa.. (92 bytes)
+       doc=a2346972.. user#1 wrapped_dek=ea5bb2fb61b546e2d6af6e38bd3c5905b8ddf868ef583bc1.. (92 bytes)
+       doc=5730922c.. user#1 wrapped_dek=62105421adff5929230ad8ecf82a4277c1e414b25c53d2b4.. (92 bytes)
+       doc=04f23784.. user#2 wrapped_dek=23914940ab4e71d626309262225cb607ccf1c6ace8e2e711.. (92 bytes)
+
+[STEP] 6. try to decrypt a stolen blob with 1000 random AES-256 keys
+       successful decryptions: 0 of 1000 (the key space is 2^256)
+
+--- AFTER: expected vs actual ------------------------------------------------
+  [PASS] no document content, file name or password appears in the stolen data
+  [PASS] blobs contain exactly nonce + ciphertext + tag (size = plaintext + 28 bytes)
+  [PASS] passwords are stored only as Argon2id hashes
+  [PASS] random keys decrypt nothing
+
+--- What still LEAKS (known metadata leakage) --------------------------------
+  - how many documents exist, their sizes (ciphertext size = plaintext size + 28)
+  - upload / change timestamps and the MIME type of each document
+  - usernames, roles, and which user owns which document
+  - who a document is shared with (ACL and wrapped_keys rows)
+  - the SHA-256 of each plaintext: it does not reveal the content, but an
+    attacker who already has a candidate file can confirm that it is the same
+  - the audit log (who did what, when, from which IP address)
+
+--- Limitation (stated in the report) ----------------------------------------
+  Confidentiality at rest depends on the users' passwords: the attacker can run
+  an offline guessing attack against the Argon2id hashes / wrapped private keys.
+  Argon2id (64 MiB, t=3) makes each guess expensive, but a weak password still
+  falls. Metadata listed above is not encrypted. A server that is compromised
+  WHILE users are logged in can read their keys from memory; this demo covers
+  data at rest only.
+
+==============================================================================
+RESULT: ATTACK FAILED - the system defended as designed
+==============================================================================

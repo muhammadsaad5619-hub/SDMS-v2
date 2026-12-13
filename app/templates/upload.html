@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block breadcrumb %}
+<span class="bc-sep">/</span>
+<span class="bc-current">Upload document</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Upload document</h1>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <h2 class="card-title">Encrypt and upload new file</h2>
+    <p class="card-subtitle">Securely encrypt files using AES-256-GCM and sign with Ed25519 before storing.</p>
+
+    <form method="post" action="{{ url_for('documents.upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="dropzone mb-3" id="dropzone" onclick="document.getElementById('file').click();">
+        <div class="dropzone-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/><path d="M16 16l-4-4-4 4"/></svg>
+        </div>
+        <p class="dropzone-text">Drag and drop your file here, or <a href="#" onclick="event.preventDefault();">browse</a></p>
+        <label class="dropzone-btn" for="file">Choose File</label>
+        <input id="file" name="file" type="file" required aria-describedby="file-help">
+        <p class="dropzone-filename" id="file-name">No file chosen</p>
+      </div>
+
+      <div class="form-text mb-4" id="file-help">
+        Up to 10 MB. The file is encrypted with its own AES-256-GCM key before it is written to disk,
+        and signed with your Ed25519 key. The file name is encrypted too.
+      </div>
+
+      <div id="upload-progress" style="display:none;" class="mb-3">
+        <div style="background:var(--bg-tertiary,#e9ecef);border-radius:6px;overflow:hidden;height:8px;">
+          <div id="progress-bar" style="width:0%;height:100%;background:var(--accent,#4f8ff7);transition:width .2s;"></div>
+        </div>
+        <small id="progress-text" style="color:var(--text-secondary,#6c757d);">Encrypting and uploading…</small>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" id="upload-btn" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Encrypt and upload
+        </button>
+        <a class="btn btn-link" href="{{ url_for('documents.dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+  var form = document.querySelector('form[enctype="multipart/form-data"]');
+  if (!form) return;
+  form.addEventListener('submit', function(e) {
+    var fi = document.getElementById('file');
+    if (!fi || !fi.files.length) return;
+    e.preventDefault();
+    var btn = document.getElementById('upload-btn');
+    var bar = document.getElementById('progress-bar');
+    var prog = document.getElementById('upload-progress');
+    var txt = document.getElementById('progress-text');
+    btn.disabled = true;
+    btn.textContent = 'Uploading…';
+    prog.style.display = 'block';
+
+    var fd = new FormData(form);
+    var xhr = new XMLHttpRequest();
+    xhr.upload.addEventListener('progress', function(ev) {
+      if (ev.lengthComputable) {
+        var pct = Math.round(ev.loaded / ev.total * 90);
+        bar.style.width = pct + '%';
+        txt.textContent = pct < 90 ? 'Uploading… ' + pct + '%' : 'Encrypting and saving…';
+      }
+    });
+    xhr.addEventListener('load', function() {
+      if (xhr.status >= 200 && xhr.status < 400) {
+        bar.style.width = '100%';
+        txt.textContent = 'Done!';
+        window.location.href = xhr.responseURL || '{{ url_for("documents.dashboard") }}';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Encrypt and upload';
+        prog.style.display = 'none';
+        form.submit();
+      }
+    });
+    xhr.addEventListener('error', function() {
+      btn.disabled = false;
+      btn.textContent = 'Encrypt and upload';
+      prog.style.display = 'none';
+      alert('Upload failed. Please try again.');
+    });
+    xhr.open('POST', form.action);
+    xhr.send(fd);
+  });
+})();
+</script>
+{% endblock %}

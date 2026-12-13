@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}{{ filename }}{% endblock %}
+{% block breadcrumb %}
+<span class="bc-sep">/</span>
+<span class="bc-current">{{ filename }}</span>
+{% endblock %}
+{% block content %}
+
+{# --- Header Row (full width) --- #}
+<div class="page-header">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <h1 style="margin-bottom:0;">{{ filename }}</h1>
+    {% if integrity.ok %}
+      <span class="badge badge-integrity">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Integrity verified
+      </span>
+    {% else %}
+      <span class="badge badge-tampered">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        TAMPERED
+      </span>
+    {% endif %}
+  </div>
+  <div class="page-header-actions">
+    {% if integrity.ok %}
+      <a class="btn btn-primary" href="{{ url_for('documents.download', doc_id=doc.id) }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download Document
+      </a>
+    {% endif %}
+    {% if can(acl.role, 'share') %}
+      <a class="btn btn-outline-primary" href="#share-section">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Share
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{# --- Verification Banner (full width) --- #}
+{% if integrity.ok %}
+  <div class="verify-banner verify-banner-ok">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div>
+      <strong>Integrity verified.</strong>
+      The AES-GCM tag, the SHA-256 hash and the Ed25519 signature of {{ doc.signer.username }} are all valid.
+    </div>
+  </div>
+{% else %}
+  <div class="verify-banner verify-banner-fail">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    <div>
+      <strong>TAMPERED.</strong> {{ integrity.reason }}.
+      The content is not shown and cannot be downloaded. This event was written to the audit log.
+    </div>
+  </div>
+{% endif %}
+
+{# ===== Full-Width 2-Column Grid ===== #}
+<div class="doc-grid">
+
+  {# --- Row 1 Left: Document Details --- #}
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        Document Details
+      </h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Owner</dt>
+        <dd class="col-sm-8">
+          <div class="d-flex align-items-center gap-2">
+            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.owner.username[:2]|upper }}</div>
+            {{ doc.owner.username }}
+          </div>
+        </dd>
+        <dt class="col-sm-4">Your role</dt>
+        <dd class="col-sm-8">
+          <span class="badge badge-role-{{ acl.role }}">{{ acl.role }}</span>
+          {% if acl.expires_at %}<span class="small text-body-secondary">until {{ acl.expires_at|datetime }}</span>{% endif %}
+        </dd>
+        <dt class="col-sm-4">Size</dt><dd class="col-sm-8">{{ doc.size|filesize }}</dd>
+        <dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ doc.mime }}</dd>
+        <dt class="col-sm-4">Uploaded</dt><dd class="col-sm-8">{{ doc.created_at|datetime }}</dd>
+        <dt class="col-sm-4">Last changed</dt><dd class="col-sm-8">{{ doc.updated_at|datetime }}</dd>
+        <dt class="col-sm-4">Signed by</dt>
+        <dd class="col-sm-8">
+          <div class="d-flex align-items-center gap-2">
+            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.signer.username[:2]|upper }}</div>
+            {{ doc.signer.username }}
+          </div>
+        </dd>
+        <dt class="col-sm-4">SHA-256</dt>
+        <dd class="col-sm-8 mb-0">
+          <div class="hash-box">
+            <code id="sha256-hash">{{ doc.sha256 }}</code>
+            <button type="button" class="btn-copy" onclick="navigator.clipboard.writeText(document.getElementById('sha256-hash').textContent)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  {# --- Row 1 Right: Upload New Version + Delete --- #}
+  <div style="display:flex;flex-direction:column;gap:24px;">
+    {% if can(acl.role, 'edit') %}
+    <div class="card" style="flex:1;">
+      <div class="card-body">
+        <h2 class="h5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload a new version
+        </h2>
+        <form method="post" action="{{ url_for('documents.edit', doc_id=doc.id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="file">File</label>
+            <input class="form-control" id="file" name="file" type="file" required aria-describedby="edit-help">
+            <div class="form-text" id="edit-help">Replaces the content. The new version is encrypted and signed with your key.</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Replace content</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can(acl.role, 'delete') %}
+    <div class="card border-danger">
+      <div class="card-body">
+        <h2 class="h5">Delete document</h2>
+        <form method="post" action="{{ url_for('documents.delete', doc_id=doc.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="confirm-delete" required>
+            <label class="form-check-label" for="confirm-delete">
+              Delete the encrypted file, every key and every permission. This cannot be undone.
+            </label>
+          </div>
+          <button type="submit" class="btn btn-outline-danger">Delete document</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# --- Preview (full width, if present) --- #}
+  {% if preview is not none %}
+  <div class="card doc-grid-full">
+    <div class="card-body">
+      <h2 class="h5">Preview</h2>
+      <pre class="preview border rounded bg-body p-3 mb-0">{{ preview }}</pre>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if can(acl.role, 'share') %}
+  {# --- Row 2 Left: Share Form --- #}
+  <div class="card" id="share-section">
+    <div class="card-body">
+      <h2 class="h5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Share
+      </h2>
+      <form method="post" action="{{ url_for('sharing.share', doc_id=doc.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label" for="share-username">Username</label>
+          <input class="form-control" id="share-username" name="username" required maxlength="32" autocomplete="off" placeholder="Enter username">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label" for="share-role">Role</label>
+            <select class="form-select" id="share-role" name="role">
+              <option value="viewer">Viewer (read)</option>
+              <option value="editor">Editor (read, edit)</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="share-expiry">Access ends</label>
+            <select class="form-select" id="share-expiry" name="expiry">
+              <option value="never">Never</option>
+              <option value="1h">In 1 hour</option>
+              <option value="1d">In 1 day</option>
+              <option value="7d">In 7 days</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Share</button>
+      </form>
+    </div>
+  </div>
+
+  {# --- Row 2 Right: People with Access --- #}
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">People with access</h2>
+      {% if shares %}
+      <ul class="list-group list-group-flush">
+        {% for share in shares %}
+        <li class="list-group-item px-0">
+          <div class="mb-2 d-flex align-items-center gap-2">
+            <div class="user-avatar" style="width:28px;height:28px;font-size:0.6875rem;">{{ share.user.username[:2]|upper }}</div>
+            <strong>{{ share.user.username }}</strong>
+            <span class="badge badge-role-{{ share.role }}">{{ share.role }}</span>
+            <span class="small text-body-secondary">
+              {% if share.expires_at %}until {{ share.expires_at|datetime }}{% else %}no end date{% endif %}
+            </span>
+          </div>
+          <form method="post" action="{{ url_for('sharing.revoke', doc_id=doc.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ share.user_id }}">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="hard" value="1" id="hard-{{ share.user_id }}">
+              <label class="form-check-label small" for="hard-{{ share.user_id }}">
+                Hard revoke: also re-encrypt the document with a new key
+              </label>
+            </div>
+            <button type="submit" class="btn btn-outline-danger btn-sm">Revoke access</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-body-secondary mb-0">Only you can open this document.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# --- Row 3 Left: Share Link --- #}
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">Share link</h2>
+      <p class="small text-body-secondary">
+        Valid for 15 minutes. Whoever opens it must still sign in and must already have access.
+      </p>
+      {% if share_link %}
+      <label class="form-label" for="share-link">Link</label>
+      <input class="form-control hash mb-3" id="share-link" value="{{ share_link }}" readonly onclick="this.select();">
+      {% endif %}
+      <form method="post" action="{{ url_for('sharing.create_link', doc_id=doc.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-primary">Create link</button>
+      </form>
+    </div>
+  </div>
+
+  {# --- Row 3 Right: Rotate Key --- #}
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Rotate key
+      </h2>
+      <p class="small text-body-secondary">
+        Re-encrypts the document with a new key for everyone who still has access.
+        Use it if a key or an account may have been exposed.
+      </p>
+      <form method="post" action="{{ url_for('sharing.rotate', doc_id=doc.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-primary">Rotate key</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

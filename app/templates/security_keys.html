@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Security Keys{% endblock %}
+{% block breadcrumb %}
+<span class="bc-sep">/</span>
+<span class="bc-current">Security Keys</span>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Security Keys</h1>
+  <a class="btn btn-primary" href="{{ url_for('auth.account') }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+    Change Password / Re-derive
+  </a>
+</div>
+
+{# --- Top Row: Two Key Cards Side-by-Side --- #}
+<div class="doc-grid" style="margin-bottom:24px;">
+  {# Left Card: Ed25519 Signing Key #}
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center" style="margin-bottom:16px;">
+        <h2 class="h5" style="margin-bottom:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          Active Ed25519 Signing Key
+        </h2>
+        <span class="badge text-bg-success">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Active
+        </span>
+      </div>
+
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Algorithm</dt>
+        <dd class="col-sm-8">Ed25519 (Digital Signature)</dd>
+        <dt class="col-sm-4">Key ID / Fingerprint</dt>
+        <dd class="col-sm-8 hash">{{ ed_fingerprint }}</dd>
+        <dt class="col-sm-4">Public Key</dt>
+        <dd class="col-sm-8">
+          <div class="hash-box">
+            <code id="ed-pub-key">ed25519_pk{{ ed_pub_hex[:8] }}...{{ ed_pub_hex[-8:] }}</code>
+            <button type="button" class="btn-copy" onclick="navigator.clipboard.writeText('{{ ed_pub_hex }}')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy Public Key
+            </button>
+          </div>
+        </dd>
+        <dt class="col-sm-4">Created</dt>
+        <dd class="col-sm-8">{{ current_user.created_at|datetime }}</dd>
+        <dt class="col-sm-4">Last Used</dt>
+        <dd class="col-sm-8 mb-0">{{ last_used|datetime if last_used else 'Never' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  {# Right Card: AES-256-GCM Master Encryption Key #}
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center" style="margin-bottom:16px;">
+        <h2 class="h5" style="margin-bottom:0;">AES-256-GCM Master Encryption Key</h2>
+        <span class="badge badge-role-editor">Derived from Password</span>
+      </div>
+
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Algorithm</dt>
+        <dd class="col-sm-8">AES-256-GCM (Authenticated Encryption)</dd>
+        <dt class="col-sm-4">Scope</dt>
+        <dd class="col-sm-8">Local Envelope Encryption / Per-File Keys</dd>
+        <dt class="col-sm-4">Derived</dt>
+        <dd class="col-sm-8">Hardware &amp; PBKDF2 Password Derived</dd>
+        <dt class="col-sm-4">Key Strength</dt>
+        <dd class="col-sm-8">256-bit symmetric</dd>
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8 mb-0">Fully Operational &bull; Local Only</dd>
+      </dl>
+
+      <p class="small text-body-secondary mt-3 mb-3">
+        Your master key is derived locally and never sent to the server. Files are encrypted client-side.
+      </p>
+      <a class="btn btn-outline-primary" href="{{ url_for('auth.account') }}">Change Password / Re-derive</a>
+    </div>
+  </div>
+</div>
+
+{# --- Bottom Row: Key Activity & Verification Log (Full Width) --- #}
+<div class="card">
+  <div class="card-body">
+    <h2 class="h5">Key Activity &amp; Verification Log</h2>
+    <p class="small text-body-secondary">Recent cryptographic operations and signature verifications</p>
+    {% if activity %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Operation</th>
+            <th scope="col">Key Type</th>
+            <th scope="col">Target File / Resource</th>
+            <th scope="col">Timestamp</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in activity %}
+          <tr>
+            <td>
+              {% if row.action == 'UPLOAD' %}Document Signed
+              {% elif row.action == 'EDIT' %}Document Re-signed
+              {% elif row.action == 'DOWNLOAD' %}Decryption &amp; Verify
+              {% elif row.action == 'LOGIN_OK' %}Key Verification
+              {% elif row.action == 'REGISTER' %}Keypair Initialized
+              {% elif row.action == 'PASSWORD_CHANGE' %}Key Re-derivation
+              {% elif row.action == 'TOTP_CHANGE' %}2FA Configuration
+              {% elif row.action == 'INTEGRITY_FAIL' %}Integrity Check Failed
+              {% else %}{{ row.action }}
+              {% endif %}
+            </td>
+            <td>
+              {% if row.action in ('UPLOAD', 'EDIT', 'REGISTER') %}Ed25519
+              {% elif row.action in ('DOWNLOAD', 'INTEGRITY_FAIL') %}AES-256-GCM
+              {% elif row.action == 'LOGIN_OK' %}AES-256-GCM
+              {% elif row.action == 'PASSWORD_CHANGE' %}AES-256-GCM
+              {% elif row.action == 'TOTP_CHANGE' %}TOTP
+              {% else %}—
+              {% endif %}
+            </td>
+            <td class="hash">
+              {% if row.doc_id %}{{ row.doc_id[:8] }}…
+              {% elif row.action == 'LOGIN_OK' %}Session Unlock
+              {% elif row.action == 'REGISTER' %}Device Key Generation
+              {% elif row.action == 'PASSWORD_CHANGE' %}Key Re-wrap
+              {% elif row.action == 'TOTP_CHANGE' %}Authenticator
+              {% else %}—
+              {% endif %}
+            </td>
+            <td class="text-nowrap">{{ row.timestamp|datetime }}</td>
+            <td>
+              {% if row.result == 'OK' %}
+                {% if row.action == 'UPLOAD' or row.action == 'EDIT' %}
+                  <span class="badge text-bg-success">Signed</span>
+                {% elif row.action == 'DOWNLOAD' %}
+                  <span class="badge text-bg-success">Verified</span>
+                {% elif row.action == 'INTEGRITY_FAIL' %}
+                  <span class="badge text-bg-danger">Failed</span>
+                {% else %}
+                  <span class="badge text-bg-success">Success</span>
+                {% endif %}
+              {% else %}
+                <span class="badge text-bg-danger">{{ row.result }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-body-secondary mb-0">No key operations recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
