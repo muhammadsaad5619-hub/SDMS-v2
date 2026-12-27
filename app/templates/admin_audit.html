@@ -49,8 +49,8 @@
     <h2 class="h5">Filter</h2>
     <form method="get" action="{{ url_for('admin.audit') }}" class="row g-3 align-items-end">
       <div class="col-md-3">
-        <label class="form-label" for="filter-user">Username</label>
-        <input class="form-control" id="filter-user" name="user" value="{{ filters.user }}" maxlength="32">
+        <label class="form-label" for="filter-user">Email</label>
+        <input class="form-control" id="filter-user" name="user" type="email" value="{{ filters.user }}" maxlength="254">
       </div>
       <div class="col-md-3">
         <label class="form-label" for="filter-action">Action</label>

@@ -8,9 +8,9 @@
     <form method="post" action="{{ url_for('auth.recover') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="mb-3">
-        <label class="form-label" for="username">Username</label>
-        <input class="form-control" id="username" name="username" required autofocus
-               autocomplete="username" maxlength="32">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" required autofocus
+               autocomplete="email" maxlength="254">
       </div>
       <div class="mb-3">
         <label class="form-label" for="recovery_key">Recovery key</label>

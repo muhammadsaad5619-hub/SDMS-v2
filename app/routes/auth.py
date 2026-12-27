@@ -34,13 +34,23 @@ from ..models import AuditLog, User, utcnow
 
 bp = Blueprint("auth", __name__)
 
-USERNAME_RE = re.compile(r"^[a-z0-9_]{3,32}$")
-GENERIC_LOGIN_ERROR = ("Sign-in failed. Check the username and password. "
+EMAIL_RE = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$")
+EMAIL_MAX = 254
+GENERIC_LOGIN_ERROR = ("Sign-in failed. Check the email and password. "
                        "After 5 failed attempts an account is locked for 15 minutes.")
 
-# Verified when the username does not exist, so an unknown username takes as
-# long to reject as a wrong password (no timing difference to measure).
 _DUMMY_HASH = crypto.hash_password("dummy-password-for-timing-only")
+
+
+def _normalize_email(raw: str) -> str:
+    return raw.strip().lower()
+
+
+def _email_problem(email: str) -> str | None:
+    if not email or len(email) > EMAIL_MAX or not EMAIL_RE.fullmatch(email):
+        return "Enter a valid email address."
+    return None
 
 
 def _login_limit() -> str:
@@ -61,7 +71,7 @@ def password_problem(password: str) -> str | None:
     return None
 
 
-def create_user(username: str, password: str, role: str = "user") -> tuple[User, str]:
+def create_user(email: str, password: str, role: str = "user") -> tuple[User, str]:
     """Create an account with its key pairs. Returns (user, recovery_key).
 
     The recovery key is returned so it can be shown ONCE; it is not stored.
@@ -76,7 +86,8 @@ def create_user(username: str, password: str, role: str = "user") -> tuple[User,
     recovery_kek = crypto.derive_kek(crypto.normalise_recovery_key(recovery_key), recovery_salt)
 
     user = User(
-        username=username,
+        username=email,
+        email=email,
         password_hash=crypto.hash_password(password),
         role=role,
         x25519_public=keys.x25519_public,
@@ -170,33 +181,30 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("documents.dashboard"))
     if request.method == "POST":
-        username = request.form.get("username", "").strip().lower()
+        email = _normalize_email(request.form.get("email", ""))
         password = request.form.get("password", "")
         confirm = request.form.get("confirm", "")
 
-        error = None
-        if not USERNAME_RE.fullmatch(username):
-            error = "Username must be 3-32 characters: lowercase letters, digits or underscore."
-        elif password != confirm:
+        error = _email_problem(email)
+        if error is None and password != confirm:
             error = "The two passwords do not match."
-        elif password_problem(password):
+        if error is None:
             error = password_problem(password)
-        elif db.session.query(User).filter_by(username=username).first():
-            error = "That username is not available."
+        if error is None and db.session.query(User).filter_by(email=email).first():
+            error = "That email is already registered."
 
         if error:
             flash(error, "danger")
-            return render_template("register.html", username=username), 400
+            return render_template("register.html", email=email), 400
 
-        user, recovery_key = create_user(username, password)
+        user, recovery_key = create_user(email, password)
         log_event(user.id, "REGISTER")
-        # Rendered directly (no redirect) so the key is never stored anywhere.
         response = make_response(render_template(
-            "recovery_key.html", recovery_key=recovery_key, username=username,
+            "recovery_key.html", recovery_key=recovery_key, email=email,
             heading="Account created"))
         response.headers["Cache-Control"] = "no-store"
         return response
-    return render_template("register.html", username="")
+    return render_template("register.html", email="")
 
 
 # --------------------------------------------------------------------------
@@ -212,13 +220,13 @@ def login():
             session["next"] = request.args["next"]
         return render_template("login.html")
 
-    username = request.form.get("username", "").strip().lower()
+    email = _normalize_email(request.form.get("email", ""))
     password = request.form.get("password", "")
-    user = db.session.query(User).filter_by(username=username).first()
+    user = db.session.query(User).filter_by(email=email).first()
 
     if user is None:
         crypto.verify_password(_DUMMY_HASH, password)       # equalise timing
-        log_event(None, "LOGIN_FAIL", result="FAIL", details="unknown username")
+        log_event(None, "LOGIN_FAIL", result="FAIL", details="unknown account")
         flash(GENERIC_LOGIN_ERROR, "danger")
         return render_template("login.html"), 401
 
@@ -397,7 +405,7 @@ def totp_setup():
     db.session.commit()
 
     uri = pyotp.TOTP(current_user.totp_secret).provisioning_uri(
-        name=current_user.username, issuer_name="Secure DMS")
+        name=current_user.email, issuer_name="Secure DMS")
     buffer = io.BytesIO()
     qrcode.make(uri).save(buffer, format="PNG")
     data_uri = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -457,17 +465,17 @@ def recover():
     if request.method == "GET":
         return render_template("recover.html")
 
-    username = request.form.get("username", "").strip().lower()
+    email = _normalize_email(request.form.get("email", ""))
     recovery_key = crypto.normalise_recovery_key(request.form.get("recovery_key", ""))
     new = request.form.get("new_password", "")
     confirm = request.form.get("confirm", "")
-    generic = "Recovery failed. Check the username and the recovery key."
+    generic = "Recovery failed. Check the email and the recovery key."
 
     if new != confirm or password_problem(new):
         flash(password_problem(new) or "The two new passwords do not match.", "danger")
         return render_template("recover.html"), 400
 
-    user = db.session.query(User).filter_by(username=username).first()
+    user = db.session.query(User).filter_by(email=email).first()
     if user is None or user.disabled:
         crypto.derive_kek(recovery_key or "x", crypto.new_salt())     # equalise timing
         log_event(user.id if user else None, "RECOVERY", result="FAIL",
@@ -501,7 +509,7 @@ def recover():
     log_event(user.id, "RECOVERY", details="password reset with recovery key")
 
     response = make_response(render_template(
-        "recovery_key.html", recovery_key=new_recovery_key, username=user.username,
+        "recovery_key.html", recovery_key=new_recovery_key, email=user.email,
         heading="Password reset"))
     response.headers["Cache-Control"] = "no-store"
     response.delete_cookie("_sk", samesite="Strict")

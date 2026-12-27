@@ -16,7 +16,7 @@ demo = Demo(5, "privilege_misuse", "Privilege misuse / privilege escalation",
             asset="alice's shared document, its ACL, and the admin functions")
 doc_id = demo.ids["shared_doc"]
 url = f"/documents/{doc_id}"
-bob = Browser(demo.app, "bob")
+bob = Browser(demo.app, "bob@example.com")
 
 demo.section("BEFORE: bob is a viewer")
 page = bob.get(url)
@@ -29,8 +29,8 @@ demo.section("ATTACK a): viewer sends owner-only requests directly")
 marker = demo.last_audit_id()
 attempts = [
     ("delete the document", "/delete", {}, None),
-    ("share it with carol", "/share", {"username": "carol", "role": "viewer", "expiry": "never"}, None),
-    ("make himself an editor", "/share", {"username": "bob", "role": "editor", "expiry": "never"}, None),
+    ("share it with carol", "/share", {"email": "carol@example.com", "role": "viewer", "expiry": "never"}, None),
+    ("make himself an editor", "/share", {"email": "bob@example.com", "role": "editor", "expiry": "never"}, None),
     ("revoke the owner", "/revoke", {"user_id": demo.users["alice"]}, None),
     ("rotate the key", "/rotate", {}, None),
     ("create a share link", "/link", {}, None),
@@ -44,7 +44,7 @@ for label, suffix, data, files in attempts:
     statuses.append(response.status_code)
 
 demo.section("ATTACK b): normal user in the admin area")
-carol = Browser(demo.app, "carol")
+carol = Browser(demo.app, "carol@example.com")
 admin_statuses = []
 for method, path in (("GET", "/admin/"), ("GET", "/admin/audit"), ("GET", "/admin/audit/verify")):
     response = carol.get(path)
@@ -56,7 +56,7 @@ demo.http(carol, "POST", lock_path, response)
 admin_statuses.append(response.status_code)
 
 demo.section("ATTACK c): the admin tries to read a user's document")
-admin = Browser(demo.app, "admin")
+admin = Browser(demo.app, "admin@example.com")
 admin_read = admin.get(url)
 demo.http(admin, "GET", url, admin_read)
 admin_download = admin.get(url + "/download")
@@ -70,7 +70,7 @@ demo.check("all 4 admin requests by a normal user are denied with HTTP 403",
            admin_statuses == [403] * 4)
 demo.check("the admin cannot open or download the document (HTTP 404)",
            admin_read.status_code == admin_download.status_code == 404)
-alice = Browser(demo.app, "alice")
+alice = Browser(demo.app, "alice@example.com")
 demo.check("the document still exists, verifies, and has its original content",
            b"Integrity verified" in alice.get(url).data
            and b"replaced by bob" not in alice.get(url + "/download").data)

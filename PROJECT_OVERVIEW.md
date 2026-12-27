@@ -228,7 +228,7 @@ project-root/
 
 | Table | Purpose | Key Columns |
 |---|---|---|
-| `users` | User accounts and credentials | `id`, `username`, `password_hash` (Argon2id), `role`, `failed_attempts`, `locked_until`, `disabled`, `totp_secret`, `totp_enabled`, `x25519_public`, `ed25519_public`, `wrapped_private_keys`, `kek_salt`, `recovery_wrapped_keys`, `recovery_salt` |
+| `users` | User accounts and credentials | `id`, `username`, `email`, `password_hash` (Argon2id), `role`, `failed_attempts`, `locked_until`, `disabled`, `totp_secret`, `totp_enabled`, `x25519_public`, `ed25519_public`, `wrapped_private_keys`, `kek_salt`, `recovery_wrapped_keys`, `recovery_salt` |
 | `documents` | Document metadata (no plaintext) | `id` (UUID), `owner_id` (FK to users), `blob_name` (UUID for disk file), `enc_filename` (encrypted), `size`, `mime`, `sha256`, `signature` (Ed25519), `signed_by` (FK to users) |
 | `document_acl` | Per-document access control list | `id`, `doc_id` (FK), `user_id` (FK), `role` (owner/editor/viewer), `granted_by` (FK), `expires_at` |
 | `wrapped_keys` | Document DEK encrypted to each authorized user | `id`, `doc_id` (FK), `user_id` (FK), `wrapped_dek` (ECIES-encrypted DEK) |
@@ -249,6 +249,7 @@ erDiagram
     users {
         int id PK
         string username UK
+        string email UK
         string password_hash
         string role
         int failed_attempts
@@ -336,7 +337,7 @@ This is a server-side rendered application; all endpoints return HTML pages (not
 | Method | Path | Purpose |
 |---|---|---|
 | GET/POST | `/register` | Create a new account; shows recovery key on success |
-| GET/POST | `/login` | Username + password login |
+| GET/POST | `/login` | Email + password login |
 | GET/POST | `/login/2fa` | TOTP second factor entry |
 | POST | `/logout` | Sign out, wipe keys from memory |
 | GET | `/account` | Account settings page |
@@ -431,9 +432,9 @@ This is a server-side rendered application; all endpoints return HTML pages (not
 
 ### Login Flow
 
-1. User submits username + password to POST `/login`
+1. User submits email + password to POST `/login`
 2. Rate limiter checks per-IP limit (10/minute)
-3. If username not found: a dummy Argon2id hash is verified (to equalize timing), `LOGIN_FAIL` logged, generic error returned
+3. If email not found: a dummy Argon2id hash is verified (to equalize timing), `LOGIN_FAIL` logged, generic error returned
 4. If account is locked: password is not checked (prevents continued guessing), `LOGIN_FAIL` logged
 5. `crypto.verify_password()` checks the Argon2id hash
 6. If wrong: `failed_attempts` incremented; if >= 5, account locked for 15 minutes; `LOGIN_FAIL` logged
@@ -465,7 +466,7 @@ This is a server-side rendered application; all endpoints return HTML pages (not
 |---|---|---|
 | Password hashing | Argon2id (m=64 MiB, t=3, p=2) | `app/crypto.py:53-58, 201-219` |
 | Brute-force protection | 5 failures = 15-minute lockout + per-IP rate limit (10/min) | `app/config.py:39-43`, `app/routes/auth.py:96-108` |
-| Timing attack prevention | Dummy hash verified for unknown usernames | `app/routes/auth.py:43-44, 204-206` |
+| Timing attack prevention | Dummy hash verified for unknown emails | `app/routes/auth.py:43-44, 204-206` |
 | Session management | Random 256-bit session ID; regenerated on every login | `app/keystore.py:46-57` |
 | Idle timeout | 15-minute inactivity wipes keys and ends session | `app/config.py:35`, `app/__init__.py:67-94` |
 | TOTP 2FA | Optional; replay-protected by tracking last time step | `app/routes/auth.py:130-146` |

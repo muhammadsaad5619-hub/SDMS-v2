@@ -23,8 +23,8 @@
           Account Profile
         </h2>
         <dl class="detail-list">
-          <dt>Username</dt>
-          <dd>{{ current_user.username }}</dd>
+          <dt>Email</dt>
+          <dd>{{ current_user.email }}</dd>
           <dt>Role</dt>
           <dd><span class="badge badge-role-{{ 'owner' if current_user.is_admin else 'viewer' }}">{{ 'admin' if current_user.is_admin else 'user' }}</span></dd>
           <dt>Account Created</dt>

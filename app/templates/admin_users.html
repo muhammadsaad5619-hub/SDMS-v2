@@ -62,7 +62,7 @@
         <thead>
           <tr>
             <th scope="col">ID</th>
-            <th scope="col">Username</th>
+            <th scope="col">Email</th>
             <th scope="col">Role</th>
             <th scope="col">Status</th>
             <th scope="col">2FA</th>
@@ -77,8 +77,8 @@
             <td>{{ user.id }}</td>
             <td>
               <div class="d-flex align-items-center gap-2">
-                <div class="user-avatar" style="width:28px;height:28px;font-size:0.6875rem;">{{ user.username[:2]|upper }}</div>
-                {{ user.username }}
+                <div class="user-avatar" style="width:28px;height:28px;font-size:0.6875rem;">{{ user.email[:2]|upper }}</div>
+                {{ user.email }}
               </div>
             </td>
             <td><span class="badge text-bg-secondary">{{ user.role }}</span></td>

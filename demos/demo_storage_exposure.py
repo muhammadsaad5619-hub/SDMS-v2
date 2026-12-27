@@ -96,7 +96,7 @@ demo.section("What still LEAKS (known metadata leakage)")
 for line in (
     "- how many documents exist, their sizes (ciphertext size = plaintext size + 28)",
     "- upload / change timestamps and the MIME type of each document",
-    "- usernames, roles, and which user owns which document",
+    "- emails, usernames, roles, and which user owns which document",
     "- who a document is shared with (ACL and wrapped_keys rows)",
     "- the SHA-256 of each plaintext: it does not reveal the content, but an",
     "  attacker who already has a candidate file can confirm that it is the same",

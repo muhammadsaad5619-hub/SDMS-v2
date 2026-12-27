@@ -45,7 +45,7 @@ def show_rows(first: int, last: int) -> None:
 
 
 # Something worth hiding: carol probes alice's document twice.
-carol = Browser(demo.app, "carol")
+carol = Browser(demo.app, "carol@example.com")
 carol.get(f"/documents/{demo.ids['private_doc']}")
 carol.get(f"/documents/{demo.ids['private_doc']}/download")
 target_id = demo.last_audit_id() - 1          # carol's first PERMISSION_DENIED row
@@ -78,7 +78,7 @@ demo.check(f"second defence: the hash chain flags row {target_id} as edited",
            not edited.ok and edited.broken_id == target_id and "edited" in edited.reason)
 
 demo.step("the admin presses 'Verify audit integrity' in the web interface")
-admin = Browser(demo.app, "admin")
+admin = Browser(demo.app, "admin@example.com")
 page = admin.post("/admin/audit/verify", token_page="/admin/audit")
 demo.http(admin, "POST", "/admin/audit/verify", page)
 demo.check("the admin page shows 'Chain BROKEN at row'",

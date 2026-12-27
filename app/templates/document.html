@@ -44,7 +44,7 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
     <div>
       <strong>Integrity verified.</strong>
-      The AES-GCM tag, the SHA-256 hash and the Ed25519 signature of {{ doc.signer.username }} are all valid.
+      The AES-GCM tag, the SHA-256 hash and the Ed25519 signature of {{ doc.signer.email }} are all valid.
     </div>
   </div>
 {% else %}
@@ -71,8 +71,8 @@
         <dt class="col-sm-4">Owner</dt>
         <dd class="col-sm-8">
           <div class="d-flex align-items-center gap-2">
-            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.owner.username[:2]|upper }}</div>
-            {{ doc.owner.username }}
+            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.owner.email[:2]|upper }}</div>
+            {{ doc.owner.email }}
           </div>
         </dd>
         <dt class="col-sm-4">Your role</dt>
@@ -87,8 +87,8 @@
         <dt class="col-sm-4">Signed by</dt>
         <dd class="col-sm-8">
           <div class="d-flex align-items-center gap-2">
-            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.signer.username[:2]|upper }}</div>
-            {{ doc.signer.username }}
+            <div class="user-avatar" style="width:24px;height:24px;font-size:0.625rem;">{{ doc.signer.email[:2]|upper }}</div>
+            {{ doc.signer.email }}
           </div>
         </dd>
         <dt class="col-sm-4">SHA-256</dt>
@@ -167,8 +167,8 @@
       <form method="post" action="{{ url_for('sharing.share', doc_id=doc.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
-          <label class="form-label" for="share-username">Username</label>
-          <input class="form-control" id="share-username" name="username" required maxlength="32" autocomplete="off" placeholder="Enter username">
+          <label class="form-label" for="share-email">Email</label>
+          <input class="form-control" id="share-email" name="email" type="email" required maxlength="254" autocomplete="off" placeholder="Enter email">
         </div>
         <div class="row g-3 mb-3">
           <div class="col-6">
@@ -202,8 +202,8 @@
         {% for share in shares %}
         <li class="list-group-item px-0">
           <div class="mb-2 d-flex align-items-center gap-2">
-            <div class="user-avatar" style="width:28px;height:28px;font-size:0.6875rem;">{{ share.user.username[:2]|upper }}</div>
-            <strong>{{ share.user.username }}</strong>
+            <div class="user-avatar" style="width:28px;height:28px;font-size:0.6875rem;">{{ share.user.email[:2]|upper }}</div>
+            <strong>{{ share.user.email }}</strong>
             <span class="badge badge-role-{{ share.role }}">{{ share.role }}</span>
             <span class="small text-body-secondary">
               {% if share.expires_at %}until {{ share.expires_at|datetime }}{% else %}no end date{% endif %}

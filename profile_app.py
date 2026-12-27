@@ -222,25 +222,25 @@ def main():
         from app.routes.auth import create_user
         from app import crypto
 
-        test_username = "_profiler_tmp"
+        test_email = "_profiler_tmp@example.com"
         test_password = "Profile-Test-Password-2024!"
 
         # Clean up any leftover from a prior run
-        old = db.session.query(User).filter_by(username=test_username).first()
+        old = db.session.query(User).filter_by(email=test_email).first()
         if old:
             db.session.delete(old)
             db.session.commit()
 
         print("\n--- Creating temporary profiler user ---")
         t0 = time.perf_counter()
-        prof_user, _rk = create_user(test_username, test_password)
+        prof_user, _rk = create_user(test_email, test_password)
         create_user_ms = (time.perf_counter() - t0) * 1000
         print(f"  create_user():      {create_user_ms:.0f} ms (Argon2 + key gen)")
 
         # --- LOGIN POST ---
         with measure_page("POST /login  (password verify + key unwrap + session create)"):
             resp = client.post("/login", data={
-                "username": test_username,
+                "email": test_email,
                 "password": test_password,
             }, follow_redirects=False)
             assert resp.status_code in (302, 200), f"login POST: {resp.status_code}"

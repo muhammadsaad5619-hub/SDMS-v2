@@ -96,12 +96,12 @@ released native library. `requirements.txt` already pins `SQLAlchemy` and
 
 Created by `seed.py`. Every account uses the password `Test@12345`.
 
-| Username | Role | Access |
+| Email | Role | Access |
 |---|---|---|
-| `alice` | user | Owns three documents |
-| `bob` | user | Viewer of `project_plan_FAKE.txt` only |
-| `carol` | user | No access to any document |
-| `admin` | admin | Users and audit log; no documents |
+| `alice@example.com` | user | Owns three documents |
+| `bob@example.com` | user | Viewer of `project_plan_FAKE.txt` only |
+| `carol@example.com` | user | No access to any document |
+| `admin@example.com` | admin | Users and audit log; no documents |
 
 `seed.py` prints a recovery key for each account. A restart of the server
 signs everyone out, because private keys are kept in memory only.

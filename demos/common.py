@@ -79,13 +79,13 @@ class Tee:
 class Browser:
     """A logged-in user. Adds the CSRF token to every POST like a real form."""
 
-    def __init__(self, app, username: str | None = None):
+    def __init__(self, app, email: str | None = None):
         self.client = app.test_client()
-        self.username = username or "(anonymous)"
-        if username:
-            response = self.post("/login", {"username": username, "password": PASSWORD},
+        self.email = email or "(anonymous)"
+        if email:
+            response = self.post("/login", {"email": email, "password": PASSWORD},
                                  token_page="/login")
-            assert response.status_code == 302, f"demo login failed for {username}"
+            assert response.status_code == 302, f"demo login failed for {email}"
 
     def get(self, path: str):
         return self.client.get(path)
@@ -136,7 +136,7 @@ class Demo:
         print(f"       {text}")
 
     def http(self, who: Browser, method: str, path: str, response) -> None:
-        print(f"       {who.username:<6} {method:<4} {path}")
+        print(f"       {who.email:<26} {method:<4} {path}")
         print(f"              -> HTTP {response.status_code} {response.status.split(' ', 1)[1]}")
 
     def check(self, description: str, passed: bool) -> None:

@@ -52,15 +52,15 @@ def _owner_dek(doc: Document) -> bytes:
 @authorize("share")
 def share(doc_id: str):
     doc = g.doc
-    username = request.form.get("username", "").strip().lower()
+    email = request.form.get("email", "").strip().lower()
     role = request.form.get("role", "")
     expiry = request.form.get("expiry", "never")
 
-    recipient = db.session.query(User).filter_by(username=username).first()
+    recipient = db.session.query(User).filter_by(email=email).first()
     if role not in SHAREABLE_ROLES or expiry not in EXPIRY_CHOICES:
         abort(400)                       # values not offered by the form
     if recipient is None or recipient.disabled:
-        flash("No active user has that username.", "danger")
+        flash("No active user has that email.", "danger")
         return redirect(url_for("documents.detail", doc_id=doc.id))
     if recipient.id == doc.owner_id:
         flash("The owner already has full access.", "warning")
@@ -71,7 +71,7 @@ def share(doc_id: str):
     storage.share_document(doc, _owner_dek(doc), recipient, role, current_user, expires_at)
     log_event(current_user.id, "SHARE", doc.id,
               details=f"to=user#{recipient.id}; role={role}; expiry={expiry}")
-    flash(f"Shared with {recipient.username} as {role}.", "success")
+    flash(f"Shared with {recipient.email} as {role}.", "success")
     return redirect(url_for("documents.detail", doc_id=doc.id))
 
 

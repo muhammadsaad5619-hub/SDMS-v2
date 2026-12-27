@@ -25,7 +25,12 @@ from app.models import User
 from app.routes.auth import create_user
 
 TEST_PASSWORD = "Test@12345"
-USERS = [("alice", "user"), ("bob", "user"), ("carol", "user"), ("admin", "admin")]
+USERS = [
+    ("alice", "alice@example.com", "user"),
+    ("bob", "bob@example.com", "user"),
+    ("carol", "carol@example.com", "user"),
+    ("admin", "admin@example.com", "admin"),
+]
 
 
 def fake_pdf(lines: list[str]) -> bytes:
@@ -79,11 +84,11 @@ def seed(app, verbose: bool = True) -> dict:
     say = print if verbose else (lambda *args, **kwargs: None)
     with app.app_context():
         users: dict[str, User] = {}
-        for username, role in USERS:
-            user, recovery_key = create_user(username, TEST_PASSWORD, role)
+        for username, email, role in USERS:
+            user, recovery_key = create_user(email, TEST_PASSWORD, role)
             log_event(user.id, "REGISTER", ip="seed", details="created by seed.py")
             users[username] = user
-            say(f"  user {username:<6} role={role:<5} recovery key: {recovery_key}")
+            say(f"  user {email:<26} role={role:<5} recovery key: {recovery_key}")
 
         alice = users["alice"]
         x_private, ed_private = unlock_keys(alice, TEST_PASSWORD)

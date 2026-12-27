@@ -17,7 +17,7 @@ demo = Demo(2, "id_manipulation", "Identifier manipulation (IDOR)",
             threat="An authorised user swaps the document id in the URL to reach other files",
             asset="alice's private documents (salary sheet, board report)")
 allowed, private, pdf = demo.ids["shared_doc"], demo.ids["private_doc"], demo.ids["pdf_doc"]
-bob = Browser(demo.app, "bob")
+bob = Browser(demo.app, "bob@example.com")
 
 demo.section("BEFORE: bob's legitimate request")
 response = bob.get(f"/documents/{allowed}")
@@ -52,7 +52,7 @@ demo.check("an existing document and a non-existent id give the same status "
            "(ids cannot be probed)",
            results["alice's salary sheet"].status_code
            == results["a random UUID that does not exist"].status_code)
-alice = Browser(demo.app, "alice")
+alice = Browser(demo.app, "alice@example.com")
 demo.check("alice's salary sheet still exists and verifies",
            b"Integrity verified" in alice.get(f"/documents/{private}").data)
 

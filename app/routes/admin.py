@@ -32,7 +32,7 @@ PAGE_SIZE = 100
 def users():
     doc_counts = dict(db.session.query(Document.owner_id, func.count(Document.id))
                       .group_by(Document.owner_id).all())
-    all_users = db.session.query(User).order_by(User.username).all()
+    all_users = db.session.query(User).order_by(User.email).all()
     return render_template("admin_users.html", users=all_users, doc_counts=doc_counts,
                            suspicious=find_suspicious_activity(),
                            active_sessions=keystore.active_count())
@@ -56,7 +56,7 @@ def _set_lock(user_id: int, disabled: bool):
     verb = "locked" if disabled else "unlocked"
     log_event(current_user.id, "ADMIN_ACTION",
               details=f"{verb} user#{user.id}; sessions ended: {ended}")
-    flash(f"Account {user.username} {verb}.", "success")
+    flash(f"Account {user.email} {verb}.", "success")
     return redirect(url_for("admin.users"))
 
 
@@ -82,7 +82,7 @@ def _parse_date(value: str) -> datetime | None:
 def _audit_page(chain=None):
     """Audit viewer with filters. All filters go through the ORM, so they
     are bound parameters, never string-built SQL."""
-    username = request.args.get("user", "").strip().lower()
+    email_filter = request.args.get("user", "").strip().lower()
     action = request.args.get("action", "")
     date_from = _parse_date(request.args.get("from", ""))
     date_to = _parse_date(request.args.get("to", ""))
@@ -90,8 +90,8 @@ def _audit_page(chain=None):
     page = max(request.args.get("page", 1, type=int), 1)
 
     query = db.session.query(AuditLog)
-    if username:
-        user = db.session.query(User).filter_by(username=username).first()
+    if email_filter:
+        user = db.session.query(User).filter_by(email=email_filter).first()
         query = query.filter(AuditLog.user_id == (user.id if user else -1))
     if action in ACTIONS:
         query = query.filter(AuditLog.action == action)
@@ -105,12 +105,12 @@ def _audit_page(chain=None):
     total = query.count()
     rows = (query.order_by(AuditLog.id.desc())
             .offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).all())
-    usernames = dict(db.session.query(User.id, User.username).all())
+    usernames = dict(db.session.query(User.id, User.email).all())
     suspicious_ids = set()
     for finding in find_suspicious_activity():
         suspicious_ids.update(range(finding["first_id"], finding["last_id"] + 1))
 
-    filters = {"user": username, "action": action, "from": request.args.get("from", ""),
+    filters = {"user": email_filter, "action": action, "from": request.args.get("from", ""),
                "to": request.args.get("to", ""), "failures": "1" if failures_only else ""}
     return render_template(
         "admin_audit.html", rows=rows, usernames=usernames, actions=ACTIONS,

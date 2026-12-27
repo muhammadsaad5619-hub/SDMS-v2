@@ -54,8 +54,8 @@
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user">
-        <div class="user-avatar">{{ current_user.username[:2]|upper }}</div>
-        <span class="sidebar-user-name">{{ current_user.username }}</span>
+        <div class="user-avatar">{{ current_user.email[:2]|upper }}</div>
+        <span class="sidebar-user-name">{{ current_user.email }}</span>
         <span class="online-dot"></span>
       </div>
       <form method="post" action="{{ url_for('auth.logout') }}">
@@ -79,8 +79,8 @@
           <input type="text" placeholder="Search documents, hashes, tags...">
         </div>
         <div class="header-user-badge">
-          <div class="user-avatar">{{ current_user.username[:2]|upper }}</div>
-          {{ current_user.username }}
+          <div class="user-avatar">{{ current_user.email[:2]|upper }}</div>
+          {{ current_user.email }}
         </div>
         <a class="btn-header-upload" href="{{ url_for('documents.upload') }}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>

@@ -77,17 +77,17 @@ def app(world):
     return world.app
 
 
-def login(app, username: str, password: str = PASSWORD):
-    """Return a test client that is logged in as `username`."""
+def login(app, email: str, password: str = PASSWORD):
+    """Return a test client that is logged in as `email`."""
     client = app.test_client()
-    response = client.post("/login", data={"username": username, "password": password})
-    assert response.status_code == 302, f"login failed for {username}"
+    response = client.post("/login", data={"email": email, "password": password})
+    assert response.status_code == 302, f"login failed for {email}"
     return client
 
 
 @pytest.fixture
 def as_user(app):
-    return lambda username, password=PASSWORD: login(app, username, password)
+    return lambda email, password=PASSWORD: login(app, email, password)
 
 
 def upload(client, filename: str = "note_FAKE.txt", content: bytes = b"FAKE test content") -> str:
@@ -98,9 +98,9 @@ def upload(client, filename: str = "note_FAKE.txt", content: bytes = b"FAKE test
     return response.headers["Location"].rstrip("/").rsplit("/", 1)[-1]
 
 
-def share(client, doc_id: str, username: str, role: str = "viewer", expiry: str = "never"):
+def share(client, doc_id: str, email: str, role: str = "viewer", expiry: str = "never"):
     return client.post(f"/documents/{doc_id}/share",
-                       data={"username": username, "role": role, "expiry": expiry})
+                       data={"email": email, "role": role, "expiry": expiry})
 
 
 def audit_rows(app, action: str | None = None) -> list[AuditLog]:

@@ -21,7 +21,7 @@ doc_id = demo.ids["private_doc"]
 url = f"/documents/{doc_id}"
 with demo.app.app_context():
     blob_path = demo.storage_dir / f"{db.session.get(Document, doc_id).blob_name}.bin"
-alice = Browser(demo.app, "alice")
+alice = Browser(demo.app, "alice@example.com")
 
 demo.section("BEFORE: untouched file")
 original = blob_path.read_bytes()

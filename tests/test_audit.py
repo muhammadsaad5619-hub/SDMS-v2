@@ -121,8 +121,8 @@ def test_unknown_action_is_rejected(audit_app):
 
 
 def test_log_never_contains_passwords_or_keys(world, as_user):
-    as_user("carol").post("/logout")
-    world.app.test_client().post("/login", data={"username": "carol", "password": "Wrong@99999"})
+    as_user("carol@example.com").post("/logout")
+    world.app.test_client().post("/login", data={"email": "carol@example.com", "password": "Wrong@99999"})
     for row in audit_rows(world.app):
         text = f"{row.details} {row.action} {row.doc_id}"
         assert PASSWORD not in text and "Wrong@99999" not in text
@@ -146,11 +146,11 @@ def test_suspicious_activity_is_flagged(tmp_path):
 
 
 def test_admin_verify_endpoint_and_filters(world):
-    admin = login(world.app, "admin")
+    admin = login(world.app, "admin@example.com")
     page = admin.post("/admin/audit/verify")
     assert page.status_code == 200 and b"Chain intact" in page.data
 
-    filtered = admin.get("/admin/audit?action=SHARE&user=alice")
+    filtered = admin.get("/admin/audit?action=SHARE&user=alice@example.com")
     assert filtered.status_code == 200 and b"SHARE" in filtered.data
     failures = admin.get("/admin/audit?failures=1&from=2020-01-01&to=2099-01-01")
     assert failures.status_code == 200 and b"badge text-bg-success" not in failures.data

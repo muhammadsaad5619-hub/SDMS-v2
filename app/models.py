@@ -25,6 +25,7 @@ class User(UserMixin, db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    email = db.Column(db.String(254), nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)   # Argon2id string
     role = db.Column(db.String(10), nullable=False, default="user")  # 'admin' | 'user'
 

@@ -8,11 +8,11 @@
     <form method="post" action="{{ url_for('auth.register') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="mb-3">
-        <label class="form-label" for="username">Username</label>
-        <input class="form-control" id="username" name="username" value="{{ username }}" required autofocus
-               autocomplete="username" minlength="3" maxlength="32" pattern="[a-z0-9_]{3,32}"
-               aria-describedby="username-help" placeholder="Username">
-        <div class="form-text" id="username-help">3-32 lowercase letters, digits or underscore.</div>
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" value="{{ email }}" required autofocus
+               autocomplete="email" maxlength="254"
+               aria-describedby="email-help" placeholder="Email">
+        <div class="form-text" id="email-help">Enter your email address.</div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="password">Password</label>

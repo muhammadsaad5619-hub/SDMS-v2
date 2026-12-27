@@ -16,13 +16,13 @@ doc_id = demo.ids["private_doc"]
 url = f"/documents/{doc_id}"
 
 demo.section("BEFORE: the owner can open the document")
-alice = Browser(demo.app, "alice")
+alice = Browser(demo.app, "alice@example.com")
 response = alice.get(url)
 demo.http(alice, "GET", url, response)
 demo.check("alice (owner) gets HTTP 200", response.status_code == 200)
 
 demo.section("ATTACK: carol requests the same URL")
-carol = Browser(demo.app, "carol")
+carol = Browser(demo.app, "carol@example.com")
 marker = demo.last_audit_id()
 
 demo.step("carol opens the document page")

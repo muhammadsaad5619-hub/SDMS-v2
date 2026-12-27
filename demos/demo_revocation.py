@@ -24,7 +24,7 @@ demo = Demo(6, "revocation", "Access after revocation",
 doc_id = demo.ids["shared_doc"]
 url = f"/documents/{doc_id}"
 bob_id = demo.users["bob"]
-alice, bob = Browser(demo.app, "alice"), Browser(demo.app, "bob")
+alice, bob = Browser(demo.app, "alice@example.com"), Browser(demo.app, "bob@example.com")
 
 
 def key_rows() -> tuple[int, int]:
@@ -72,7 +72,7 @@ old_link = bob.get(link)
 demo.http(bob, "GET", link[:30] + "...", old_link)
 
 demo.step("3. bob logs in again from a new browser")
-bob_again = Browser(demo.app, "bob")
+bob_again = Browser(demo.app, "bob@example.com")
 new_login = bob_again.get(url)
 demo.http(bob_again, "GET", url, new_login)
 

@@ -33,7 +33,7 @@ def _blob_data(world, doc_id: str) -> bytes | None:
 
 # ---------------------------------------------------------------- at rest
 def test_only_ciphertext_reaches_disk_and_database(world, as_user):
-    doc_id = upload(as_user("alice"), "secret_plan_FAKE.txt", SECRET)
+    doc_id = upload(as_user("alice@example.com"), "secret_plan_FAKE.txt", SECRET)
 
     blob = _blob_data(world, doc_id)
     assert blob is not None
@@ -48,12 +48,12 @@ def test_only_ciphertext_reaches_disk_and_database(world, as_user):
 
 
 def test_blob_name_is_not_the_document_id(world, as_user):
-    doc_id = upload(as_user("alice"))
+    doc_id = upload(as_user("alice@example.com"))
     assert _doc(world.app, doc_id).blob_name != doc_id
 
 
 def test_download_returns_original_and_is_not_cached(as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "report_FAKE.txt", SECRET)
     response = alice.get(f"/documents/{doc_id}/download")
     assert response.status_code == 200
@@ -64,7 +64,7 @@ def test_download_returns_original_and_is_not_cached(as_user):
 
 
 def test_detail_page_shows_integrity_verified(as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "ok_FAKE.txt", SECRET)
     page = alice.get(f"/documents/{doc_id}")
     assert page.status_code == 200
@@ -72,14 +72,14 @@ def test_detail_page_shows_integrity_verified(as_user):
 
 
 def test_filename_is_sanitised(world, as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "../../evil<script>.txt", SECRET)
     page = alice.get(f"/documents/{doc_id}")
     assert b"<script>" not in page.data and b"../" not in page.data
 
 
 def test_empty_upload_is_rejected(as_user):
-    response = as_user("alice").post(
+    response = as_user("alice@example.com").post(
         "/upload", data={"file": (io.BytesIO(b""), "empty.txt")},
         content_type="multipart/form-data")
     assert response.status_code == 400
@@ -87,7 +87,7 @@ def test_empty_upload_is_rejected(as_user):
 
 # ---------------------------------------------------------------- tampering
 def test_flipped_byte_in_blob_is_detected(world, as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "tamper_FAKE.txt", SECRET)
     from .conftest import _blob_store
     blob_name = _doc(world.app, doc_id).blob_name
@@ -108,7 +108,7 @@ def test_flipped_byte_in_blob_is_detected(world, as_user):
 
 def test_swapping_two_blobs_is_detected(world, as_user):
     """An attacker with storage access replaces one encrypted blob with another."""
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     first, second = upload(alice, "a_FAKE.txt", b"AAAA"), upload(alice, "b_FAKE.txt", b"BBBB")
     from .conftest import _blob_store
     name_a = _doc(world.app, first).blob_name
@@ -118,7 +118,7 @@ def test_swapping_two_blobs_is_detected(world, as_user):
 
 
 def test_changed_hash_in_database_is_detected(world, as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "hash_FAKE.txt", SECRET)
     with world.app.app_context():
         db.session.get(Document, doc_id).sha256 = "0" * 64
@@ -128,7 +128,7 @@ def test_changed_hash_in_database_is_detected(world, as_user):
 
 def test_forged_signer_is_detected(world, as_user):
     """Database attacker claims that bob signed alice's document."""
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "signer_FAKE.txt", SECRET)
     with world.app.app_context():
         db.session.get(Document, doc_id).signed_by = world.ids["users"]["bob"]
@@ -137,7 +137,7 @@ def test_forged_signer_is_detected(world, as_user):
 
 
 def test_missing_blob_is_reported(world, as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "gone_FAKE.txt", SECRET)
     from .conftest import _blob_store
     blob_name = _doc(world.app, doc_id).blob_name
@@ -147,9 +147,9 @@ def test_missing_blob_is_reported(world, as_user):
 
 # ---------------------------------------------------------------- lifecycle
 def test_delete_removes_blob_keys_and_acl(world, as_user):
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "delete_FAKE.txt", SECRET)
-    share(alice, doc_id, "bob")
+    share(alice, doc_id, "bob@example.com")
     from .conftest import _blob_store
     blob_name = _doc(world.app, doc_id).blob_name
     assert blob_name in _blob_store
@@ -164,9 +164,9 @@ def test_delete_removes_blob_keys_and_acl(world, as_user):
 
 
 def test_editor_upload_is_signed_by_editor(world, as_user):
-    alice, bob = as_user("alice"), as_user("bob")
+    alice, bob = as_user("alice@example.com"), as_user("bob@example.com")
     doc_id = upload(alice, "edit_FAKE.txt", b"version 1")
-    share(alice, doc_id, "bob", role="editor")
+    share(alice, doc_id, "bob@example.com", role="editor")
 
     response = bob.post(f"/documents/{doc_id}/edit",
                         data={"file": (io.BytesIO(b"version 2 by bob"), "x.txt")},
@@ -179,10 +179,10 @@ def test_editor_upload_is_signed_by_editor(world, as_user):
 
 def test_hard_revoke_rotates_the_dek(world, as_user):
     """After rotation, a DEK saved earlier decrypts nothing on the server."""
-    alice = as_user("alice")
+    alice = as_user("alice@example.com")
     doc_id = upload(alice, "rotate_FAKE.txt", SECRET)
-    share(alice, doc_id, "bob")
-    share(alice, doc_id, "carol", role="editor")
+    share(alice, doc_id, "bob@example.com")
+    share(alice, doc_id, "carol@example.com", role="editor")
 
     with world.app.app_context():
         doc = db.session.get(Document, doc_id)
@@ -209,10 +209,10 @@ def test_hard_revoke_rotates_the_dek(world, as_user):
 
     # The owner and the remaining editor still read it; the filename survived.
     assert alice.get(f"/documents/{doc_id}/download").data == SECRET
-    carol = as_user("carol")
+    carol = as_user("carol@example.com")
     assert carol.get(f"/documents/{doc_id}/download").data == SECRET
     assert b"rotate_FAKE.txt" in carol.get(f"/documents/{doc_id}").data
-    assert as_user("bob").get(f"/documents/{doc_id}").status_code == 404
+    assert as_user("bob@example.com").get(f"/documents/{doc_id}").status_code == 404
 
 
 def test_delete_blob_sends_http_delete_with_json_body(app):
